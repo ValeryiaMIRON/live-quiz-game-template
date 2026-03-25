@@ -84,6 +84,10 @@ function sendMessage(ws: WebSocket, type: string, data: any) {
     ws.send(JSON.stringify({ type, data, id: 0 }));
 }
 
+function sendAuthRequiredError(ws: WebSocket) {
+    sendMessage(ws, 'error', { message: 'You must register first' });
+}
+
 function broadcastToGame(gameId: string, type: string, data: any, excludeWs?: WebSocket) {
     const game = games.get(gameId);
     if (!game) return;
@@ -389,7 +393,7 @@ function handleReg(ws: WebSocket, data: RegData) {
 function handleCreateGame(ws: WebSocket, data: CreateGameData) {
     const user = findUserByWs(ws);
     if (!user) {
-        sendMessage(ws, 'error', { message: 'You must register first' });
+        sendAuthRequiredError(ws);
         return;
     }
 
@@ -433,7 +437,7 @@ function handleCreateGame(ws: WebSocket, data: CreateGameData) {
 function handleJoinGame(ws: WebSocket, _data: JoinGameData) {
     const user = findUserByWs(ws);
     if (!user) {
-        sendMessage(ws, 'error', { message: 'You must register first' });
+        sendAuthRequiredError(ws);
         return;
     }
 
@@ -486,7 +490,7 @@ function handleJoinGame(ws: WebSocket, _data: JoinGameData) {
 function handleStartGame(ws: WebSocket, data: StartGameData) {
     const user = findUserByWs(ws);
     if (!user) {
-        sendMessage(ws, 'error', { message: 'You must register first' });
+        sendAuthRequiredError(ws);
         return;
     }
 
@@ -525,7 +529,7 @@ function handleStartGame(ws: WebSocket, data: StartGameData) {
 function handleAnswer(ws: WebSocket, _data: AnswerData) {
     const user = findUserByWs(ws);
     if (!user) {
-        sendMessage(ws, 'error', { message: 'You must register first' });
+        sendAuthRequiredError(ws);
         return;
     }
 
