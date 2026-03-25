@@ -13,6 +13,8 @@ import type {
 
 const PORT = process.env.PORT ? parseInt(process.env.PORT) : 3000;
 const RESULT_SCREEN_DELAY_MS = 5000;
+const ROOM_CODE_LENGTH = 6;
+const BASE_POINTS = 1000;
 
 // Глобальные хранилища (in-memory)
 const users = new Map<string, User>(); // name -> User
@@ -25,7 +27,7 @@ function generateId(): string {
 }
 
 function generateCode(): string {
-    return Math.random().toString(36).substr(2, 6).toUpperCase();
+    return Math.random().toString(36).substr(2, ROOM_CODE_LENGTH).toUpperCase();
 }
 
 function generateUniqueGameCode(): string {
@@ -164,7 +166,7 @@ function finishCurrentQuestion(gameId: string) {
     const question = game.questions[questionIndex];
     const startTime = game.questionStartTime ?? Date.now();
     const timeLimitMs = question.timeLimitSec * 1000;
-    const basePoints = 1000;
+    const basePoints = BASE_POINTS;
 
     const playerResults = game.players.map(player => {
         const answer = game.playerAnswers.get(player.index);
