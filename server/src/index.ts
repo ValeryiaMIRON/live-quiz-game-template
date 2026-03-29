@@ -16,12 +16,10 @@ const RESULT_SCREEN_DELAY_MS = 5000;
 const ROOM_CODE_LENGTH = 6;
 const BASE_POINTS = 1000;
 
-// Глобальные хранилища (in-memory)
 const users = new Map<string, User>(); // name -> User
 const games = new Map<string, Game>(); // gameId -> Game
 const wsToUser = new Map<WebSocket, string>(); // ws -> userName
 
-// Функции-утилиты
 function generateId(): string {
     return Math.random().toString(36).substr(2, 9);
 }
@@ -197,13 +195,21 @@ function finishCurrentQuestion(gameId: string) {
         };
     });
 
-    broadcastToGame(game.id, 'question_result', {
-        questionIndex,
-        correctIndex: question.correctIndex,
-        playerResults,
-    });
+    // Host sees all player results; each player sees only their own result.
+    for (const player of game.players) {
+        if (!player.ws) continue;
+        const isHost = player.index === game.hostId;
+        const payload = {
+            questionIndex,
+            correctIndex: question.correctIndex,
+            playerResults: isHost
+                ? playerResults
+                : playerResults.filter(r => r.name === player.name),
+        };
+        sendMessage(player.ws, 'question_result', payload);
+    }
 
-    broadcastToGame(game.id, 'update_players', serializePlayers(game));
+    setTimeout(() => broadcastToGame(game.id, 'update_players', serializePlayers(game)), 150);
 
     const hasNextQuestion = questionIndex + 1 < game.questions.length;
     if (hasNextQuestion) {
@@ -250,11 +256,9 @@ const wss = new WebSocketServer({ port: PORT });
 
 console.log(`WebSocket server running on ws://localhost:${PORT}`);
 
-// Обработчик новых соединений
 wss.on('connection', (ws: WebSocket) => {
     console.log('New connection established');
 
-    // Обработчик сообщений от клиента
     ws.on('message', (data: Buffer) => {
         try {
             const message: WSMessage = JSON.parse(data.toString());
@@ -265,19 +269,16 @@ wss.on('connection', (ws: WebSocket) => {
         }
     });
 
-    // Обработчик отключения
     ws.on('close', () => {
         const userName = wsToUser.get(ws);
         if (userName) {
             wsToUser.delete(ws);
-            // Удалить игрока из всех игр
             handleDisconnect(userName);
         }
         console.log('Connection closed');
     });
 });
 
-// Функция обработки сообщений
 function handleMessage(ws: WebSocket, message: WSMessage) {
     const { type, data } = message;
     console.log('Received message:', type, data);
@@ -593,6 +594,6 @@ function handleAnswer(ws: WebSocket, _data: AnswerData) {
     });
 
     if (shouldFinishQuestionEarly(game)) {
-        finishCurrentQuestion(game.id);
+        setTimeout(() => finishCurrentQuestion(game.id), 150);
     }
 }
